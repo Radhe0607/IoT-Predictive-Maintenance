@@ -26,6 +26,19 @@ class BaselineTargetValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "No numeric feature columns remain"):
             self.model.train(frame)
 
+    def test_rejects_missing_numeric_sensor_values_with_column_counts(self):
+        frame = pd.DataFrame({
+            "temperature": [20.0, None, 22.0, 23.0],
+            "vibration": [0.2, 0.3, float("inf"), 0.4],
+            "failure": [0, 1, 0, 1],
+        })
+
+        with self.assertRaisesRegex(
+            ValueError,
+            r"missing or infinite values \(temperature: 1, vibration: 1\)",
+        ):
+            self.model.train(frame)
+
     def test_rejects_missing_target_labels_with_actionable_message(self):
         frame = pd.DataFrame({
             "sensor": [0.1, 0.2, 0.3, 0.4],
