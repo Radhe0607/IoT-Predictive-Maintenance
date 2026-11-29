@@ -313,7 +313,7 @@ class BaselineModel:
                 f"'{self.target_col}'. Add at least one numeric sensor feature; "
                 "non-numeric columns are ignored."
             )
-        invalid_counts = feature_df.isna().sum() + np.isinf(feature_df).sum()
+        invalid_counts = feature_df.replace([np.inf, -np.inf], np.nan).isna().sum()
         invalid_counts = invalid_counts[invalid_counts > 0]
         if not invalid_counts.empty:
             details = ", ".join(
