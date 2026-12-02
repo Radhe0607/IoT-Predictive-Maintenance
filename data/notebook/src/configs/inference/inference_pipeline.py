@@ -1078,7 +1078,6 @@ class InferencePipeline:
             "has_engineer":     self.feature_engineer is not None,
             "target_col":       self.target_col,
             "confidence_threshold": self.confidence_threshold,
-            "zero_imputed_features": list(self._last_missing_features),
             "total_predictions_this_session": sum(
                 r.n_samples for r in self._results_history
             ),
@@ -1291,6 +1290,7 @@ class InferencePipeline:
             "has_preprocessor":     self.preprocessor is not None,
             "has_engineer":         self.feature_engineer is not None,
             "confidence_threshold": self.confidence_threshold,
+            "zero_imputed_features": list(self._last_missing_features),
         }
 
     # ==================================================================
