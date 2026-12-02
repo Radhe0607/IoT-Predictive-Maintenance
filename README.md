@@ -262,6 +262,9 @@ result = run_inference(
     apply_feature_engineering=False,
 )
 
+# Inspect input features that were absent and zero-imputed
+print(result.metadata["zero_imputed_features"])
+
 # Display formatted results summary
 result.display()
 
