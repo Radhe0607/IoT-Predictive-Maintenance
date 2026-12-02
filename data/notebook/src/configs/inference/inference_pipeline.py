@@ -590,6 +590,7 @@ class InferencePipeline:
         self.label_map:            Dict             = label_map or _DEFAULT_LABEL_MAP
         self.confidence_threshold: float            = confidence_threshold
         self._results_history:     List[InferenceResult] = []
+        self._last_missing_features: List[str] = []
 
         # ── Load model artifact ───────────────────────────────────────────
         self.model = self._load_model(self.model_path)
@@ -1077,6 +1078,7 @@ class InferencePipeline:
             "has_engineer":     self.feature_engineer is not None,
             "target_col":       self.target_col,
             "confidence_threshold": self.confidence_threshold,
+            "zero_imputed_features": list(self._last_missing_features),
             "total_predictions_this_session": sum(
                 r.n_samples for r in self._results_history
             ),
@@ -1201,8 +1203,9 @@ class InferencePipeline:
             )
             return numeric_df.reset_index(drop=True)
 
-        # Add missing columns (zero-imputed)
+        # Add missing columns (zero-imputed) and retain explicit metadata.
         missing_cols = set(self.feature_names) - set(numeric_df.columns)
+        self._last_missing_features = sorted(missing_cols)
         if missing_cols:
             logger.warning(
                 "%d training feature(s) missing from input — zero-imputing: %s.",
