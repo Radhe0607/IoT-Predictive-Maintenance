@@ -729,13 +729,17 @@ class InferencePipeline:
 
         Raises:
             TypeError:  If *data* is not a DataFrame or ndarray.
-            ValueError: If no usable feature columns remain after alignment.
+            ValueError: If the input has no rows or no usable feature columns.
         """
         if isinstance(data, np.ndarray):
             data = self._ndarray_to_dataframe(data)
         elif not isinstance(data, pd.DataFrame):
             raise TypeError(
                 f"data must be pd.DataFrame or np.ndarray, got {type(data).__name__}."
+            )
+        if data.empty:
+            raise ValueError(
+                "Input data contains no samples. Provide at least one sensor row."
             )
 
         # Drop target column if accidentally present
@@ -897,11 +901,16 @@ class InferencePipeline:
 
         Raises:
             TypeError: If *df* is not a ``pd.DataFrame``.
+            ValueError: If *df* has no sensor rows.
         """
         if not isinstance(df, pd.DataFrame):
             raise TypeError(
                 f"Expected pd.DataFrame, got {type(df).__name__}. "
                 "Use predict_single() for dict inputs or run() for auto-dispatch."
+            )
+        if df.empty:
+            raise ValueError(
+                "Input data contains no samples. Provide at least one sensor row."
             )
 
         result_df = df.copy(deep=True)
