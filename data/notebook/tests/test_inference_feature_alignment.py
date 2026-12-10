@@ -8,6 +8,18 @@ from src.configs.inference.inference_pipeline import InferencePipeline
 
 
 class InferenceFeatureAlignmentTests(unittest.TestCase):
+    def test_run_rejects_empty_dataframe_with_actionable_error(self):
+        pipeline = object.__new__(InferencePipeline)
+
+        with self.assertRaisesRegex(ValueError, "no samples.*sensor row"):
+            pipeline.run(pd.DataFrame({"temperature": pd.Series(dtype=float)}))
+
+    def test_predict_rejects_empty_dataframe_with_actionable_error(self):
+        pipeline = object.__new__(InferencePipeline)
+
+        with self.assertRaisesRegex(ValueError, "no samples.*sensor row"):
+            pipeline.predict(pd.DataFrame({"temperature": pd.Series(dtype=float)}))
+
     def test_alignment_records_zero_imputed_feature_names_in_metadata(self):
         pipeline = object.__new__(InferencePipeline)
         pipeline.feature_names = ["temperature", "pressure"]
