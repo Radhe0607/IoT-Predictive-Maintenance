@@ -159,6 +159,23 @@ _DEFAULT_LABEL_MAP: Dict[Any, Dict[str, str]] = {
 # ===========================================================================
 
 
+def _json_safe(value: Any) -> Any:
+    """Preserve JSON-compatible values and stringify unsupported metadata."""
+    if isinstance(value, Path):
+        return str(value)
+    if isinstance(value, np.generic):
+        return _json_safe(value.item())
+    if value is None or isinstance(value, (str, bool, int)):
+        return value
+    if isinstance(value, float):
+        return value if np.isfinite(value) else None
+    if isinstance(value, dict):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    return str(value)
+
+
 class InferenceResult:
     """
     Structured container for the output of a single inference call.
@@ -331,9 +348,9 @@ class InferenceResult:
         return {
             "timestamp":       self.timestamp,
             "n_samples":       self.n_samples,
-            "metadata":        {k: str(v) for k, v in self.metadata.items()},
+            "metadata":        _json_safe(self.metadata),
             "urgency_summary": self.urgency_summary,
-            "predictions":     records,
+            "predictions":     _json_safe(records),
         }
 
     def display(self, max_rows: int = 50, colour: bool = True) -> None:

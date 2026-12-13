@@ -1,13 +1,40 @@
+import json
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pandas as pd
 
-from src.configs.inference.inference_pipeline import InferencePipeline
+from src.configs.inference.inference_pipeline import InferencePipeline, InferenceResult
 
 
 class InferenceFeatureAlignmentTests(unittest.TestCase):
+    def test_to_dict_preserves_json_types_in_inference_metadata(self):
+        result = InferenceResult(
+            predictions=np.array([1]),
+            probabilities=None,
+            feature_matrix=pd.DataFrame({"temperature": [80.0]}),
+            label_map={1: {"urgency": "MAINTENANCE REQUIRED", "action": "Inspect", "colour": "yellow"}},
+            metadata={
+                "zero_imputed_features": ["pressure"],
+                "confidence_threshold": 0.5,
+                "has_preprocessor": False,
+                "n_features": np.int64(1),
+                "model_path": Path("baseline.joblib"),
+            },
+        )
+
+        payload = result.to_dict()
+
+        self.assertEqual(payload["metadata"]["zero_imputed_features"], ["pressure"])
+        self.assertIsInstance(payload["metadata"]["zero_imputed_features"], list)
+        self.assertEqual(payload["metadata"]["confidence_threshold"], 0.5)
+        self.assertIs(payload["metadata"]["has_preprocessor"], False)
+        self.assertEqual(payload["metadata"]["n_features"], 1)
+        self.assertEqual(payload["metadata"]["model_path"], "baseline.joblib")
+        json.dumps(payload, allow_nan=False)
+
     def test_run_rejects_empty_dataframe_with_actionable_error(self):
         pipeline = object.__new__(InferencePipeline)
 
