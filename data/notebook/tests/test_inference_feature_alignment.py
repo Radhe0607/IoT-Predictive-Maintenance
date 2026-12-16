@@ -1,4 +1,5 @@
 import json
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -34,6 +35,15 @@ class InferenceFeatureAlignmentTests(unittest.TestCase):
         self.assertEqual(payload["metadata"]["n_features"], 1)
         self.assertEqual(payload["metadata"]["model_path"], "baseline.joblib")
         json.dumps(payload, allow_nan=False)
+
+    def test_predict_from_csv_rejects_a_zero_byte_file_with_actionable_error(self):
+        pipeline = object.__new__(InferencePipeline)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            csv_path = Path(temp_dir) / "empty.csv"
+            csv_path.write_text("", encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "contains no header or data"):
+                pipeline.predict_from_csv(csv_path)
 
     def test_run_rejects_empty_dataframe_with_actionable_error(self):
         pipeline = object.__new__(InferencePipeline)

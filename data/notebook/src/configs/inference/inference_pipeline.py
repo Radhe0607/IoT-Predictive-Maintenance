@@ -876,6 +876,11 @@ class InferencePipeline:
         logger.info("Loading sensor data from '%s' …", path)
         try:
             df = pd.read_csv(path, **(csv_kwargs or {}))
+        except pd.errors.EmptyDataError as exc:
+            raise ValueError(
+                f"The CSV file '{path}' contains no header or data. "
+                "Provide a CSV with at least one header row and one sensor row."
+            ) from exc
         except Exception as exc:
             logger.error("Failed to read CSV '%s': %s", path, exc)
             raise
