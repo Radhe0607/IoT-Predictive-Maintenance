@@ -17,6 +17,7 @@ def main() -> None:
     parser.add_argument("--data", default="data/raw/sensor_data.csv", help="CSV path, relative to data/notebook or absolute")
     parser.add_argument("--target", default="failure", help="Target column to train against")
     parser.add_argument("--model-dir", default="models", help="Directory where the trained model is saved")
+    parser.add_argument("--predictions-json", type=Path, help="Optional path for a JSON prediction export")
     args = parser.parse_args()
 
     data_path = str(Path(args.data))
@@ -38,10 +39,16 @@ def main() -> None:
         apply_preprocessing=False,
         apply_feature_engineering=False,
         display=False,
+        **(
+            {"save_output": True, "output_path": args.predictions_json, "output_fmt": "json"}
+            if args.predictions_json is not None else {}
+        ),
     )
 
     print("Baseline model saved to:", model_path)
     print("Inference rows:", len(result))
+    if args.predictions_json is not None:
+        print("Predictions saved to:", args.predictions_json.resolve())
     print("Evaluation metrics:")
     for name, value in metrics.items():
         print(f"  {name}: {value}")
