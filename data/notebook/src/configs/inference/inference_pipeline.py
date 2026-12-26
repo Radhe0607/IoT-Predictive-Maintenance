@@ -1067,6 +1067,7 @@ class InferencePipeline:
             logger.error("Failed to save results to '%s': %s", output_path, exc)
             raise
 
+        size_kb = output_path.stat().st_size / 1024
         logger.info(
             "Inference results saved → '%s'  [%.1f KB, fmt=%s].",
             output_path, size_kb, fmt,
