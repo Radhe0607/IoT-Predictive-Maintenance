@@ -194,7 +194,7 @@ IoT-Predictive-Maintenance/
 
 ### Prerequisites
 
-- **Python**: Version 3.9 or higher (Python 3.11 recommended)
+- **Python**: Use Python 3.11 to match CI
 - **Environment**: Conda or Python `venv`
 
 ### Option 1: Conda Environment Setup (Recommended)
@@ -239,14 +239,14 @@ All commands run with `data/notebook` as the working directory so that `src` is 
 
 ### 1. Train the included baseline and run inference
 
-From the repository root, train and run a baseline on the included **synthetic demonstration dataset** (not production data):
+From the repository root, train a Random Forest on the included synthetic sensor dataset and export predictions:
 
 ```bash
 cd data/notebook
-python train_demo.py
-# Run from data/notebook with a CSV and target column
-python train_demo.py --data data/raw/sensor_data.csv --target failure --model-dir models
+python train_demo.py --predictions-json outputs/reports/demo_predictions.json
 ```
+
+The command prints held-out evaluation metrics and saves the fitted model to `models/baseline_failure.pkl`. The JSON contains predictions and confidence scores for the sample CSV, including rows used during training. Use the held-out metrics to evaluate the baseline.
 
 For custom CSVs, the target column must have no missing labels and enough examples of each class for both the training and test splits. Include at least one numeric sensor feature; non-numeric feature columns are ignored by the baseline trainer. Numeric sensor features must not contain missing or infinite values; clean or impute them before training. The trainer reports clear validation errors for these conditions and for datasets that are too small or have incomplete labels.
 
@@ -258,6 +258,7 @@ from src.configs.inference import run_inference
 # Run inference on input data (CSV path, DataFrame, or dict)
 result = run_inference(
     "data/raw/sensor_data.csv",
+    model_path="models/baseline_failure.pkl",
     apply_preprocessing=False,
     apply_feature_engineering=False,
 )
