@@ -1020,7 +1020,8 @@ class InferencePipeline:
                 Output format — ``"csv"`` (default) or ``"json"``.
             include_features (bool):
                 When ``True``, appends the aligned feature matrix columns
-                alongside the prediction columns.  Defaults to ``False``.
+                alongside the prediction columns. JSON exports represent missing
+                and non-finite feature values as null. Defaults to ``False``.
 
         Returns:
             Path: Resolved absolute path of the saved file.
@@ -1055,14 +1056,10 @@ class InferencePipeline:
             else:
                 payload = result.to_dict()
                 if include_features:
-                    # Replace flat prediction records with feature-augmented ones
-                    feat_records = feat_df.where(pd.notna(feat_df), other=None).to_dict(
-                        orient="records"
-                    )
-                    for rec, feat in zip(payload["predictions"], feat_records):
-                        rec.update(feat)
-                with output_path.open("w", encoding="utf-8") as fh:
-                    json.dump(payload, fh, indent=2, default=str)
+                    features = feat_df.astype(object).where(pd.notna(feat_df), None)
+                    for rec, feat in zip(payload["predictions"], features.to_dict(orient="records")):
+                        rec.update(_json_safe(feat))
+                output_path.write_text(json.dumps(payload, indent=2, allow_nan=False), encoding="utf-8")
         except Exception as exc:
             logger.error("Failed to save results to '%s': %s", output_path, exc)
             raise
