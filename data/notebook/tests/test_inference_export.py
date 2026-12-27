@@ -34,6 +34,29 @@ class InferenceExportTests(unittest.TestCase):
                     self.assertEqual(records[0]["prediction"], 1)
                     self.assertEqual(records[0]["temperature"], 80.0)
 
+    def test_json_exports_non_finite_and_missing_features_as_null(self):
+        pipeline = object.__new__(InferencePipeline)
+        result = InferenceResult(
+            predictions=np.array([0, 0, 0, 0]),
+            probabilities=None,
+            feature_matrix=pd.DataFrame({
+                "temperature": [np.nan, np.inf, -np.inf, 80.0],
+                "pressure": pd.Series([pd.NA, 1, 2, 3], dtype="Int64"),
+            }),
+            label_map={},
+        )
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            path = pipeline.save_results(
+                result, Path(temp_dir) / "predictions.json",
+                fmt="json", include_features=True,
+            )
+            payload = json.loads(path.read_text(encoding="utf-8"))
+
+        records = payload["predictions"]
+        self.assertEqual([row["temperature"] for row in records], [None, None, None, 80.0])
+        self.assertEqual([row["pressure"] for row in records], [None, 1, 2, 3])
+
 
 if __name__ == "__main__":
     unittest.main()
