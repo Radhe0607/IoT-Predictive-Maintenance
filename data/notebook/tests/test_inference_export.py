@@ -57,6 +57,26 @@ class InferenceExportTests(unittest.TestCase):
         self.assertEqual([row["temperature"] for row in records], [None, None, None, 80.0])
         self.assertEqual([row["pressure"] for row in records], [None, 1, 2, 3])
 
+    def test_conflicting_feature_names_do_not_overwrite_existing_exports(self):
+        pipeline = object.__new__(InferencePipeline)
+        result = InferenceResult(
+            predictions=np.array([1]),
+            probabilities=None,
+            feature_matrix=pd.DataFrame({"prediction": [80.0]}),
+            label_map={},
+        )
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            for fmt in ("csv", "json"):
+                with self.subTest(fmt=fmt):
+                    path = Path(temp_dir) / f"predictions.{fmt}"
+                    path.write_text("previous export", encoding="utf-8")
+                    with self.assertRaisesRegex(
+                        ValueError, "Feature names conflict with prediction columns: prediction"
+                    ):
+                        pipeline.save_results(result, path, fmt=fmt, include_features=True)
+                    self.assertEqual(path.read_text(encoding="utf-8"), "previous export")
+
 
 if __name__ == "__main__":
     unittest.main()
