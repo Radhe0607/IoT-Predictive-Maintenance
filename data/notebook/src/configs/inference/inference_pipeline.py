@@ -1027,7 +1027,8 @@ class InferencePipeline:
             Path: Resolved absolute path of the saved file.
 
         Raises:
-            ValueError: If *fmt* is not ``"csv"`` or ``"json"``.
+            ValueError: If *fmt* is unsupported or a feature name matches a
+                        prediction column.
             OSError:    If the file cannot be written.
 
         Example::
@@ -1041,14 +1042,21 @@ class InferencePipeline:
                 "Choose one of the supported formats."
             )
 
-        output_path = Path(output_path).resolve()
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-
         results_df = result.to_dataframe()
 
         if include_features:
-            feat_df    = result.feature_matrix.reset_index(drop=True)
+            feat_df = result.feature_matrix.reset_index(drop=True)
+            collisions = set(map(str, results_df.columns)) & set(map(str, feat_df.columns))
+            if collisions:
+                names = ", ".join(sorted(collisions))
+                raise ValueError(
+                    f"Feature names conflict with prediction columns: {names}. "
+                    "Rename those features or export with include_features=False."
+                )
             results_df = pd.concat([results_df, feat_df], axis=1)
+
+        output_path = Path(output_path).resolve()
+        output_path.parent.mkdir(parents=True, exist_ok=True)
 
         try:
             if fmt == "csv":
