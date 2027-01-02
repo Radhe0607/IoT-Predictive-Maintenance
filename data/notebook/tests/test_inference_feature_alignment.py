@@ -57,6 +57,15 @@ class InferenceFeatureAlignmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no samples.*sensor row"):
             pipeline.predict(pd.DataFrame({"temperature": pd.Series(dtype=float)}))
 
+    def test_predict_rejects_duplicate_feature_names_before_model_call(self):
+        pipeline = object.__new__(InferencePipeline)
+        pipeline.target_col = "failure"
+        pipeline.feature_names = ["temperature"]
+        frame = pd.DataFrame([[80.0, 81.0]], columns=["temperature", "temperature"])
+
+        with self.assertRaisesRegex(ValueError, "Duplicate feature names.*temperature"):
+            pipeline.predict(frame)
+
     def test_alignment_records_zero_imputed_feature_names_in_metadata(self):
         pipeline = object.__new__(InferencePipeline)
         pipeline.feature_names = ["temperature", "pressure"]
