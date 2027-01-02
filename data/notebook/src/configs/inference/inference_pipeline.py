@@ -746,7 +746,7 @@ class InferencePipeline:
 
         Raises:
             TypeError:  If *data* is not a DataFrame or ndarray.
-            ValueError: If the input has no rows or no usable feature columns.
+            ValueError: If the input has no rows, no usable features, or duplicate feature names.
         """
         if isinstance(data, np.ndarray):
             data = self._ndarray_to_dataframe(data)
@@ -1230,6 +1230,14 @@ class InferencePipeline:
         Returns:
             pd.DataFrame: Aligned feature matrix ready for ``model.predict()``.
         """
+        if not df.columns.is_unique:
+            duplicates = df.columns[df.columns.duplicated()].unique()
+            names = ", ".join(map(repr, duplicates))
+            raise ValueError(
+                f"Duplicate feature names in inference input: {names}. "
+                "Rename the duplicate columns before predicting."
+            )
+
         numeric_df = df.select_dtypes(include=[np.number])
 
         if not self.feature_names:
